@@ -18,6 +18,36 @@ public class Board {
         this.grid = new Piece[ranks][files];
     }
 
+    public void movePiece(int fromRank, int fromFile, int toRank, int toFile) {
+        Piece piece = this.grid[fromRank][fromFile];
+        if (piece == null) {
+            System.out.println("No piece at the starting square");
+            return;
+        }
+        else if (fromRank == toRank && fromFile == toFile) {
+            System.out.println("You moved the piece to the same square");
+            return;
+        }
+        else if (piece.getColor() == this.grid[fromRank][fromFile].getColor()) {
+            System.out.println("You can't capture a piece of the same color");
+            return;
+        }
+        else if (piece.isValidMove(fromRank, fromFile, toRank, toFile, this)) {
+            this.grid[fromRank][fromFile] = null;
+            this.grid[toRank][toFile] = piece;
+        }
+        else System.out.println("Invalid Move");
+
+        if (piece instanceof Pawn) {
+            int promotionRank = (piece.getColor() == Color.WHITE) ? 0 : 7;
+            if (toRank == promotionRank) this.grid[fromRank][fromFile] = new Queen(piece.getColor()); // auto-promote to queen
+        }
+    }
+
+    public Piece getPieceAt(int rank, int file) {
+        return this.grid[rank][file];
+    }
+
     public void printBoard(String borderStyle) {
         HashMap<String, String[]> doubleBorders = new HashMap<String, String[]>();
         HashMap<String, String[]> singleBorders = new HashMap<String, String[]>();

@@ -17,4 +17,6 @@ abstract class Piece {
             ? Character.toUpperCase(symbol)
             : Character.toLowerCase(symbol);
     }
+
+    public abstract boolean isValidMove(int fromRank, int fromFile, int toRank, int toFile, Board board);
 }
