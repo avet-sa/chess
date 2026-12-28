@@ -5,6 +5,6 @@ public class Main {
         int ranks = 8;
         Board board = new Board(ranks, files);
         board.setInitialPosition();
-        board.printBoard();
+        board.printBoard("double");
     }
 }

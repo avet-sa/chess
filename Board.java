@@ -1,3 +1,5 @@
+import java.util.HashMap;
+
 public class Board {
 
     //           3x3
@@ -16,7 +18,22 @@ public class Board {
         this.grid = new Piece[ranks][files];
     }
 
-    public void printBoard() {
+    public void printBoard(String borderStyle) {
+        HashMap<String, String[]> doubleBorders = new HashMap<String, String[]>();
+        HashMap<String, String[]> singleBorders = new HashMap<String, String[]>();
+        
+        doubleBorders.put("top",    new String[] {"╔═══", "╦═══", "╗"});
+        doubleBorders.put("middle", new String[] {"╠═══", "╬═══", "╣"});
+        doubleBorders.put("bottom", new String[] {"╚═══", "╩═══", "╝"});
+        doubleBorders.put("separator", new String[] {"║"});
+
+        singleBorders.put("top",    new String[] {"┌───", "┬───", "┐"});
+        singleBorders.put("middle", new String[] {"├───", "┼───", "┤"});
+        singleBorders.put("bottom", new String[] {"└───", "┴───", "┘"});
+        singleBorders.put("separator", new String[] {"│"});
+
+        HashMap<String, String[]> currentBorders = borderStyle.equals("double") ? doubleBorders : singleBorders;
+
         System.out.println();
         int ranks = this.grid.length;
         int files = this.grid[0].length;
@@ -28,15 +45,15 @@ public class Board {
             } else System.out.print("   ");
             for (int j = 0; j < files; j++) {
                 if (i == 0) {
-                    if (j == 0) System.out.print("┌───");
-                    else System.out.print("┬───");
-                    if (j == files - 1) System.out.print("┐");
+                    if (j == 0) System.out.print(currentBorders.get("top")[0]);
+                    else System.out.print(currentBorders.get("top")[1]);
+                    if (j == files - 1) System.out.print(currentBorders.get("top")[2]);
                     continue;
                 }
                 if (i == ranks * 2) {
-                    if (j == 0) System.out.print("└───");
-                    else System.out.print("┴───");
-                    if (j == files - 1) System.out.print("┘");
+                    if (j == 0) System.out.print(currentBorders.get("bottom")[0]);
+                    else System.out.print(currentBorders.get("bottom")[1]);
+                    if (j == files - 1) System.out.print(currentBorders.get("bottom")[2]);
                     continue;
                 }
                 if (i % 2 != 0) {
@@ -44,13 +61,13 @@ public class Board {
                     Piece p = this.grid[i / 2][j];
                     if (p == null) piece = ' ';
                     else piece = p.getSymbol();
-                    System.out.print("│ " + piece + " ");
-                    if (j == files - 1) System.out.print("│");
+                    System.out.print(currentBorders.get("separator")[0] + " " + piece + " ");
+                    if (j == files - 1) System.out.print(currentBorders.get("separator")[0]);
                     continue;
                 }
-                if (j == 0) System.out.print("├───");
-                else System.out.print("┼───");
-                if (j == files - 1) System.out.print("┤");
+                if (j == 0) System.out.print(currentBorders.get("middle")[0]);
+                else System.out.print(currentBorders.get("middle")[1]);
+                if (j == files - 1) System.out.print(currentBorders.get("middle")[2]);
             }
             System.out.println("");
         }
