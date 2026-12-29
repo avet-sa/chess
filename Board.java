@@ -15,43 +15,68 @@ public class Board {
     private Piece[][] grid;
 
     public Board(int ranks, int files) {
-        this.grid = new Piece[ranks][files];
+        grid = new Piece[ranks][files];
     }
 
     public void movePiece(int fromRank, int fromFile, int toRank, int toFile) {
         Piece piece = this.grid[fromRank][fromFile];
+        Piece target = this.grid[toRank][toFile];
+    
         if (piece == null) {
             System.out.println("No piece at the starting square");
             return;
         }
-        else if (fromRank == toRank && fromFile == toFile) {
+        if (fromRank == toRank && fromFile == toFile) {
             System.out.println("You moved the piece to the same square");
             return;
         }
-        else if (piece.getColor() == this.grid[fromRank][fromFile].getColor()) {
+        if (target != null && piece.getColor() == target.getColor()) {
             System.out.println("You can't capture a piece of the same color");
             return;
         }
-        else if (piece.isValidMove(fromRank, fromFile, toRank, toFile, this)) {
-            this.grid[fromRank][fromFile] = null;
-            this.grid[toRank][toFile] = piece;
+        if (!piece.isValidMove(fromRank, fromFile, toRank, toFile, this)) {
+            System.out.println("Invalid Move");
+            return;
         }
-        else System.out.println("Invalid Move");
 
         if (piece instanceof Pawn) {
             int promotionRank = (piece.getColor() == Color.WHITE) ? 0 : 7;
-            if (toRank == promotionRank) this.grid[fromRank][fromFile] = new Queen(piece.getColor()); // auto-promote to queen
+            if (toRank == promotionRank) {
+                this.grid[toRank][toFile] = new Queen(piece.getColor());
+            }
         }
     }
 
+    public boolean isSquareAttacked(int rank, int file, Color byColor) {
+        for (int i = 0; i < grid.length; i++) {
+            for (int j = 0; j < grid[0].length; j++) {
+                Piece piece = grid[i][j];
+                if (piece == null || piece.getColor() != byColor) continue;
+                if (piece.isValidMove(i, j, rank, file, this)) return true;
+            }
+        }
+        return false;
+    }
+
+    public boolean isInCheck(Color color) {
+        Color enemyColor = color == Color.WHITE ? Color.BLACK : Color.WHITE;
+        for (int i = 0; i < grid.length; i++) {
+            for (int j = 0; j < grid[0].length; j++) {
+                if (grid[i][j] instanceof King && grid[i][j].getColor() == color)
+                return isSquareAttacked(i, j, enemyColor);
+            }
+        }
+        return false;
+    }
+
     public Piece getPieceAt(int rank, int file) {
-        return this.grid[rank][file];
+        return grid[rank][file];
     }
 
     public void printBoard(String borderStyle) {
         HashMap<String, String[]> doubleBorders = new HashMap<String, String[]>();
         HashMap<String, String[]> singleBorders = new HashMap<String, String[]>();
-        
+
         doubleBorders.put("top",    new String[] {"╔═══", "╦═══", "╗"});
         doubleBorders.put("middle", new String[] {"╠═══", "╬═══", "╣"});
         doubleBorders.put("bottom", new String[] {"╚═══", "╩═══", "╝"});
@@ -65,8 +90,8 @@ public class Board {
         HashMap<String, String[]> currentBorders = borderStyle.equals("double") ? doubleBorders : singleBorders;
 
         System.out.println();
-        int ranks = this.grid.length;
-        int files = this.grid[0].length;
+        int ranks = grid.length;
+        int files = grid[0].length;
         int k = ranks;
         for (int i = 0; i < ranks * 2 + 1; i++) {
             if (i % 2 != 0) {
@@ -88,7 +113,7 @@ public class Board {
                 }
                 if (i % 2 != 0) {
                     char piece;
-                    Piece p = this.grid[i / 2][j];
+                    Piece p = grid[i / 2][j];
                     if (p == null) piece = ' ';
                     else piece = p.getSymbol();
                     System.out.print(currentBorders.get("separator")[0] + " " + piece + " ");
@@ -109,7 +134,7 @@ public class Board {
     }
 
     public void placePiece(int rank, int file, Piece piece) {
-        this.grid[rank][file] = piece;
+        grid[rank][file] = piece;
     }
 
     public void setInitialPosition() {
