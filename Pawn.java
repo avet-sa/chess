@@ -13,7 +13,7 @@ public class Pawn extends Piece {
         Board board
     ) {
         int dir = getColor() == Color.WHITE ? -1 : 1;
-        int startRank = getColor() == Color.WHITE ? 6 : 2;
+        int startRank = getColor() == Color.WHITE ? 6 : 1;
 
         int rankDiff = toRank - fromRank;
         int fileDiff = Math.abs(fromFile - toFile);
