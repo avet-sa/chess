@@ -18,31 +18,32 @@ public class Board {
         grid = new Piece[ranks][files];
     }
 
-    public void movePiece(int fromRank, int fromFile, int toRank, int toFile) {
+    public boolean movePiece(int fromRank, int fromFile, int toRank, int toFile) {
         Piece piece = this.grid[fromRank][fromFile];
         Piece target = this.grid[toRank][toFile];
     
         if (piece == null) {
             System.out.println("No piece at the starting square");
-            return;
+            return false;
         }
         if (fromRank == toRank && fromFile == toFile) {
             System.out.println("You moved the piece to the same square");
-            return;
+            return false;
         }
         if (target != null && piece.getColor() == target.getColor()) {
             System.out.println("You can't capture a piece of the same color");
-            return;
+            return false;
         }
         if (!piece.isValidMove(fromRank, fromFile, toRank, toFile, this)) {
             System.out.println("Invalid Move");
-            return;
+            return false;
         }
 
         if (piece instanceof Pawn) {
             int promotionRank = (piece.getColor() == Color.WHITE) ? 0 : 7;
             if (toRank == promotionRank) {
                 this.grid[toRank][toFile] = new Queen(piece.getColor());
+                return true;
             }
         }
     }
