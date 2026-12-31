@@ -3,70 +3,65 @@ import java.util.Map;
 public class AsciiBoardRenderer implements BoardRenderer {
 
     private static final String RESET       = "\u001B[0m";
-    private static final String WHITE_PIECE = "\u001B[1;97m"; // bold bright white
-    private static final String BLACK_PIECE = "\u001B[1;33m"; // bold gold/yellow
-    private static final String LIGHT_BG    = "\u001B[48;5;240m";
-    private static final String DARK_BG     = "\u001B[48;5;236m";
+    private static final String WHITE_PIECE = "\u001B[1;97m";
+    private static final String BLACK_PIECE = "\033[1;38;2;0;0;0m";
+    private static final String LIGHT_BG    = "\u001B[48;2;75;85;99m";
+    // private static final String LIGHT_BG    = "\033[1;48;2;172;172;172m";
+    private static final String DARK_BG     = "\u001B[48;2;31;41;55m";
+    // private static final String DARK_BG     = "\033[48;2;75;115;153m";
+
+    private static final Map<String, String[]> DOUBLE_BORDERS = Map.of(
+        "corners", new String[] {"╔", "╗", "╚", "╝"},
+        "horiz",   new String[] {"═══════"},
+        "vert",    new String[] {"║"}
+    );
+
+    private static final Map<String, String[]> SINGLE_BORDERS = Map.of(
+        "corners", new String[] {"┌", "┐", "└", "┘"},
+        "horiz",   new String[] {"────────"},
+        "vert",    new String[] {"│"}
+    );
 
     @Override
     public void render(Board board, String borderStyle) {
-        int ranks = board.getSize();
-        int files = board.getSize();
-        Map<String, String[]> currentBorders = borderStyle.equals("double") ? DOUBLE_BORDERS : SINGLE_BORDERS;
-    
+        int size = board.getSize();
+        Map<String, String[]> b = borderStyle.equals("double") ? DOUBLE_BORDERS : SINGLE_BORDERS;
+        String[] corners = b.get("corners");
+        String horiz = b.get("horiz")[0].repeat(size);
+        String vert  = b.get("vert")[0];
+
         System.out.println();
-        int k = ranks;
-        for (int i = 0; i < ranks * 2 + 1; i++) {
-            if (i % 2 != 0) {
-                System.out.print(" " + k + " ");
-                k--;
-            } else System.out.print("   ");
-            for (int j = 0; j < files; j++) {
-                if (i == 0) {
-                    if (j == 0) System.out.print(currentBorders.get("top")[0]);
-                    else System.out.print(currentBorders.get("top")[1]);
-                    if (j == files - 1) System.out.print(currentBorders.get("top")[2]);
-                    continue;
+
+        System.out.println("   " + corners[0] + horiz + corners[1]);
+
+        for (int r = 0; r < size; r++) {
+            for (int sub = 0; sub < 3; sub++) {
+                String label = (sub == 1) ? (" " + (size - r) + " ") : "   ";
+                System.out.print(label + vert);
+
+                for (int c = 0; c < size; c++) {
+                    String bg = (r + c) % 2 == 0 ? LIGHT_BG : DARK_BG;
+                    if (sub == 1) {
+                        Piece p = board.getPieceAt(r, c);
+                        String cell = (p == null)
+                            ? " "
+                            : (p.getColor() == Color.WHITE ? WHITE_PIECE : BLACK_PIECE) + p.getSymbol();
+                        System.out.print(bg + "   " + cell + "   " + RESET);
+                    } else {
+                        System.out.print(bg + "       " + RESET);
+                    }
                 }
-                if (i == ranks * 2) {
-                    if (j == 0) System.out.print(currentBorders.get("bottom")[0]);
-                    else System.out.print(currentBorders.get("bottom")[1]);
-                    if (j == files - 1) System.out.print(currentBorders.get("bottom")[2]);
-                    continue;
-                }
-                if (i % 2 != 0) {
-                    String bg = ((i / 2) + j) % 2 == 0 ? LIGHT_BG : DARK_BG;
-                    Piece p = board.getPieceAt(i / 2, j);
-                    String cell = (p == null)
-                        ? " "
-                        : (p.getColor() == Color.WHITE ? WHITE_PIECE : BLACK_PIECE) + p.getSymbol();
-                    System.out.print(currentBorders.get("separator")[0] + bg + " " + cell + " " + RESET);
-                    if (j == files - 1) System.out.print(currentBorders.get("separator")[0]);
-                    continue;
-                }
-                if (j == 0) System.out.print(currentBorders.get("middle")[0]);
-                else System.out.print(currentBorders.get("middle")[1]);
-                if (j == files - 1) System.out.print(currentBorders.get("middle")[2]);
+
+                System.out.println(vert);
             }
-            System.out.println("");
         }
-        System.out.print("     ");
-        for (char file = 'a'; file < 'a' + files; file++) {
-            System.out.print(file + "   ");
+    
+        System.out.println("   " + corners[2] + horiz + corners[3]);
+
+        System.out.print("    ");
+        for (int c = 0; c < size; c++) {
+            System.out.print("   " + (char) ('a' + c) + "   ");
         }
         System.out.println("\n");
     }
-    private static final Map<String, String[]> DOUBLE_BORDERS = Map.of(
-        "top",       new String[] {"╔═══", "╦═══", "╗"},
-        "middle",    new String[] {"╠═══", "╬═══", "╣"},
-        "bottom",    new String[] {"╚═══", "╩═══", "╝"},
-        "separator", new String[] {"║"}
-    );
-    
-    private static final Map<String, String[]> SINGLE_BORDERS = Map.of(
-        "top",       new String[] {"┌───", "┬───", "┐"},
-        "middle",    new String[] {"├───", "┼───", "┤"},
-        "bottom",    new String[] {"└───", "┴───", "┘"},
-        "separator", new String[] {"│"}
-    );
 }

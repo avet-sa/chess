@@ -14,9 +14,7 @@ abstract class Piece {
     }
 
     public char getSymbol() {
-        return color == Color.WHITE
-            ? Character.toUpperCase(symbol)
-            : Character.toLowerCase(symbol);
+        return Character.toUpperCase(symbol);
     }
 
     public boolean hasMoved() {
