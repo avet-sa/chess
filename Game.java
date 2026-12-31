@@ -4,16 +4,16 @@ public class Game {
 
     public void run() {
         Board board = new Board(8, 8);
+        AsciiBoardRenderer renderer = new AsciiBoardRenderer();
         Scanner scanner = new Scanner(System.in);
         boolean running = true;
-        // board.setInitialPosition();
-        board.placePiece(1, 4, new Pawn(Color.WHITE));
+        board.setInitialPosition();
         Color currentTurn = Color.WHITE;
         String message = "";
 
         while (running) {
             clearScreen();
-            board.printBoard("double");
+            renderer.render(board, "double");
             if (message.length() != 0) System.out.println(message);
 
             System.out.print("Input you next move for " + currentTurn + " (e2 e4): ");
@@ -51,13 +51,13 @@ public class Game {
 
                 if (board.isCheckmate(currentTurn)) {
                     clearScreen();
-                    board.printBoard("double");
+                    renderer.render(board, "double");
                     Color winner = (currentTurn == Color.WHITE) ? Color.BLACK : Color.WHITE;
                     System.out.println("Checkmate! " + winner + " wins!");
                     running = false;
                 } else if (board.isStalemate(currentTurn)) {
                     clearScreen();
-                    board.printBoard("double");
+                    renderer.render(board, "double");
                     System.out.println("Stalemate! It's a draw.");
                     running = false;
                 } else if (board.isInCheck(currentTurn)) {
