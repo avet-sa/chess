@@ -1,3 +1,6 @@
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Collections;
 import java.util.HashMap;
 
 public class Board {
@@ -13,6 +16,15 @@ public class Board {
     //        a   b   c
 
     private Piece[][] grid;
+    private final List<Move> history = new ArrayList<>();
+
+    public Move getLastMove() {
+        return history.isEmpty() ? null : history.getLast();
+    }
+
+    public List<Move> getHistory() {
+        return Collections.unmodifiableList(history);
+    }
 
     public Board(int ranks, int files) {
         grid = new Piece[ranks][files];
@@ -39,23 +51,20 @@ public class Board {
             return false;
         }
         if (piece instanceof King && fromRank == toRank && Math.abs(toFile - fromFile) == 2) {
-            if (canCastle(fromRank, fromFile, toFile, piece.getColor())) {
+            if (castle(fromRank, fromFile, toFile, piece.getColor())) {
+                history.add(new Move(fromRank, fromFile, toRank, toFile, piece, target));
                 return true;
             }
             System.out.println("Illegal castle");
             return false;
         }
+        if (enPassant(fromRank, fromFile, toRank, toFile, piece)) {
+            history.add(new Move(fromRank, fromFile, toRank, toFile, piece, target));
+            return true;
+        }
         if (!piece.isValidMove(fromRank, fromFile, toRank, toFile, this)) {
             System.out.println("Invalid Move");
             return false;
-        }
-
-        if (piece instanceof Pawn) {
-            int promotionRank = (piece.getColor() == Color.WHITE) ? 0 : 7;
-            if (toRank == promotionRank) {
-                this.grid[toRank][toFile] = new Queen(piece.getColor());
-                return true;
-            }
         }
 
         grid[fromRank][fromFile] = null;
@@ -67,7 +76,8 @@ public class Board {
             System.out.println("Watch your king");
             return false;
         }
-
+        
+        history.add(new Move(fromRank, fromFile, toRank, toFile, piece, target));
         return true;
     }
 
@@ -209,6 +219,31 @@ public class Board {
         setupBackRank(grid.length - 1, Color.WHITE);
     }
 
+    public boolean needsPromotion(int rank, int file) {
+        Piece piece = grid[rank][file];
+        if (!(piece instanceof Pawn)) return false;
+        int promoRank = (piece.getColor() == Color.WHITE) ? 0 : 7;
+        return rank == promoRank;
+    }
+
+    public boolean promotePawn(int rank, int file, char intoPiece) {
+        Piece piece = grid[rank][file];
+        if (!(piece instanceof Pawn)) return false;
+        
+        Color color = piece.getColor();
+        Piece promoted = switch (Character.toUpperCase(intoPiece)) {
+            case 'Q' -> new Queen(color);
+            case 'R' -> new Rook(color);
+            case 'B' -> new Bishop(color);
+            case 'N' -> new Knight(color);
+            default  -> null;
+        };
+        
+        if (promoted == null) return false;
+        grid[rank][file] = promoted;
+        return true;
+    }
+
     private void setupBackRank(int row, Color color) {
         Piece[] pieces = {
             new Rook(color),
@@ -225,7 +260,7 @@ public class Board {
         }
     }
 
-    private boolean canCastle(int rank, int fromFile, int toFile, Color color) {
+    private boolean castle(int rank, int fromFile, int toFile, Color color) {
         Piece king = grid[rank][fromFile];
         if (king.hasMoved() || isInCheck(color)) return false;
 
@@ -252,5 +287,32 @@ public class Board {
         king.markMoved();
         rook.markMoved();
         return true;
+    }
+
+    private boolean enPassant(int fromRank, int fromFile, int toRank, int toFile, Piece piece) {
+        if (!(piece instanceof Pawn)) return false;
+        int dir = (piece.getColor() == Color.WHITE) ? -1 : 1;
+        if (toRank - fromRank != dir || Math.abs(toFile - fromFile) != 1) return false;
+        if (grid[toRank][toFile] != null) return false;
+
+        Move last = getLastMove();
+        if (last == null || !(last.movedPiece instanceof Pawn)) return false;
+        
+        if (Math.abs(last.toRank - last.fromRank) == 2 && last.toRank == fromRank && last.toFile == toFile) {
+            Piece target = grid[fromRank][toFile];
+            grid[toRank][toFile] = piece;
+            grid[fromRank][toFile] = null;
+            grid[fromRank][fromFile] = null;
+            
+            if (isInCheck(piece.getColor())) {
+                grid[fromRank][fromFile] = piece;
+                grid[fromRank][toFile] = target;
+                return false;
+            }
+            
+            return true;
+        }
+        
+        return false;
     }
 }

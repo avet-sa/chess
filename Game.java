@@ -6,7 +6,8 @@ public class Game {
         Board board = new Board(8, 8);
         Scanner scanner = new Scanner(System.in);
         boolean running = true;
-        board.setInitialPosition();
+        // board.setInitialPosition();
+        board.placePiece(1, 4, new Pawn(Color.WHITE));
         Color currentTurn = Color.WHITE;
         String message = "";
 
@@ -38,6 +39,15 @@ public class Game {
             if (board.movePiece(move[0], move[1], move[2], move[3], currentTurn)) {
                 currentTurn = currentTurn == Color.WHITE ? Color.BLACK : Color.WHITE;
                 message = input;
+
+                if (board.needsPromotion(move[2], move[3])) {
+                    char pieceChar;
+                    do {
+                        System.out.print("Promote the pawn into (Q/R/N/B): ");
+                        String choice = scanner.nextLine().trim();
+                        pieceChar = choice.isEmpty() ? ' ' : choice.charAt(0);
+                    } while (!board.promotePawn(move[2], move[3], pieceChar));
+                }
 
                 if (board.isCheckmate(currentTurn)) {
                     clearScreen();
