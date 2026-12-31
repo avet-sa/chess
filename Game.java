@@ -8,14 +8,20 @@ public class Game {
         boolean running = true;
         board.setInitialPosition();
         Color currentTurn = Color.WHITE;
+        String message = "";
 
         while (running) {
+            clearScreen();
             board.printBoard("double");
+            if (message.length() != 0) System.out.println(message);
 
-            System.out.print(
-                "Input you next move for " + currentTurn + " (e2 e4): "
-            );
-            String input = scanner.nextLine().trim();
+            System.out.print("Input you next move for " + currentTurn + " (e2 e4): ");
+            if (!scanner.hasNextLine()) {
+                running = false;
+                scanner.close();
+                continue;
+            }
+            String input = scanner.nextLine().trim().toLowerCase();
 
             if (input.equals("q") || input.equals("quit")) {
                 running = false;
@@ -25,27 +31,27 @@ public class Game {
 
             int[] move = parseMoveInput(input);
             if (move == null) {
-                System.out.println(
-                    "Invalid format. Use algebraic notation (e.g. e2 e4)."
-                );
+                message = "Invalid format. Use algebraic notation (e.g. e2 e4).";
                 continue;
             }
 
             if (board.movePiece(move[0], move[1], move[2], move[3], currentTurn)) {
                 currentTurn = currentTurn == Color.WHITE ? Color.BLACK : Color.WHITE;
-                System.out.println(input);
+                message = input;
 
                 if (board.isCheckmate(currentTurn)) {
+                    clearScreen();
                     board.printBoard("double");
                     Color winner = (currentTurn == Color.WHITE) ? Color.BLACK : Color.WHITE;
                     System.out.println("Checkmate! " + winner + " wins!");
                     running = false;
                 } else if (board.isStalemate(currentTurn)) {
+                    clearScreen();
                     board.printBoard("double");
                     System.out.println("Stalemate! It's a draw.");
                     running = false;
                 } else if (board.isInCheck(currentTurn)) {
-                    System.out.println(currentTurn + " is in check!");
+                    message = currentTurn + " is in check!";
                 }
             }
         }
@@ -53,7 +59,7 @@ public class Game {
     }
 
     private int[] parseMoveInput(String input) {
-        String[] params = input.trim().toLowerCase().split("\\s+");
+        String[] params = input.split("\\s+");
         if (
             params.length != 2 ||
             params[0].length() != 2 ||
@@ -78,5 +84,10 @@ public class Game {
             return null;
         }
         return new int[] { fromRank, fromFile, toRank, toFile };
+    }
+
+    private void clearScreen() {
+        System.out.print("\033[H\033[2J\033[3J");
+        System.out.flush();
     }
 }

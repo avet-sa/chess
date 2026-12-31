@@ -38,6 +38,13 @@ public class Board {
             System.out.println("You can't capture a piece of the same color");
             return false;
         }
+        if (piece instanceof King && fromRank == toRank && Math.abs(toFile - fromFile) == 2) {
+            if (canCastle(fromRank, fromFile, toFile, piece.getColor())) {
+                return true;
+            }
+            System.out.println("Illegal castle");
+            return false;
+        }
         if (!piece.isValidMove(fromRank, fromFile, toRank, toFile, this)) {
             System.out.println("Invalid Move");
             return false;
@@ -216,5 +223,34 @@ public class Board {
         for (int i = 0; i < pieces.length; i++) {
             placePiece(row, i, pieces[i]);
         }
+    }
+
+    private boolean canCastle(int rank, int fromFile, int toFile, Color color) {
+        Piece king = grid[rank][fromFile];
+        if (king.hasMoved() || isInCheck(color)) return false;
+
+        boolean kingside = toFile > fromFile;
+        int rookFromFile = kingside ? 7 : 0;
+        int rookToFile   = kingside ? 5 : 3;
+        int step         = kingside ? 1 : -1;
+
+        Piece rook = grid[rank][rookFromFile];
+        if (!(rook instanceof Rook) || rook.getColor() != color || rook.hasMoved()) return false;
+
+        for (int file = fromFile + step; file != rookToFile; file += step) {
+            if (grid[rank][file] != null) return false;
+        }
+
+        Color enemy = (color == Color.WHITE) ? Color.BLACK : Color.WHITE;
+        if (isSquareAttacked(rank, fromFile + step, enemy) || isSquareAttacked(rank, toFile, enemy)) return false;
+
+        grid[rank][fromFile] = null;
+        grid[rank][toFile] = king;
+        grid[rank][rookFromFile] = null;
+        grid[rank][rookToFile] = rook;
+        
+        king.markMoved();
+        rook.markMoved();
+        return true;
     }
 }
