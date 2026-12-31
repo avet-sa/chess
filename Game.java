@@ -31,14 +31,23 @@ public class Game {
                 continue;
             }
 
-            if (
-                board.movePiece(move[0], move[1], move[2], move[3], currentTurn)
-            ) {
-                currentTurn =
-                    currentTurn == Color.WHITE ? Color.BLACK : Color.WHITE;
-            }
+            if (board.movePiece(move[0], move[1], move[2], move[3], currentTurn)) {
+                currentTurn = currentTurn == Color.WHITE ? Color.BLACK : Color.WHITE;
+                System.out.println(input);
 
-            System.out.println(input);
+                if (board.isCheckmate(currentTurn)) {
+                    board.printBoard("double");
+                    Color winner = (currentTurn == Color.WHITE) ? Color.BLACK : Color.WHITE;
+                    System.out.println("Checkmate! " + winner + " wins!");
+                    running = false;
+                } else if (board.isStalemate(currentTurn)) {
+                    board.printBoard("double");
+                    System.out.println("Stalemate! It's a draw.");
+                    running = false;
+                } else if (board.isInCheck(currentTurn)) {
+                    System.out.println(currentTurn + " is in check!");
+                }
+            }
         }
         scanner.close();
     }

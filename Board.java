@@ -53,14 +53,14 @@ public class Board {
 
         grid[fromRank][fromFile] = null;
         grid[toRank][toFile] = piece;
-        
+
         if (isInCheck(piece.getColor())) {
-            this.grid[fromRank][fromFile] = piece;
-            this.grid[toRank][toFile] = target;
+            grid[fromRank][fromFile] = piece;
+            grid[toRank][toFile] = target;
             System.out.println("Watch your king");
             return false;
         }
-        
+
         return true;
     }
 
@@ -83,6 +83,45 @@ public class Board {
                 return isSquareAttacked(i, j, enemyColor);
             }
         }
+        return false;
+    }
+
+    public boolean hasAnyLegalMoves(Color color) {
+        for (int fromRank = 0; fromRank < grid.length; fromRank++) {
+            for (int fromFile = 0; fromFile < grid[0].length; fromFile++) {
+                Piece piece = grid[fromRank][fromFile];
+                if (piece == null || piece.getColor() != color) continue; // skip enemy pieces
+                
+                for (int toRank = 0; toRank < grid.length; toRank++) {
+                    for (int toFile = 0; toFile < grid[0].length; toFile++) {
+                        if (fromRank == toRank && fromFile == toFile) continue; // skip pairs (e2 e2)
+                        Piece target = grid[toRank][toFile];
+                        if (target != null && target.getColor() == color) continue; // skip ally pieces
+                        if (!piece.isValidMove(fromRank, fromFile, toRank, toFile, this)) continue; // skip invalid moves
+
+                        grid[fromRank][fromFile] = null;           // | move a piece to a square, check if
+                        grid[toRank][toFile] = piece;              // | its check and put it back
+                        boolean stillInCheck = isInCheck(color);   // |
+                        grid[fromRank][fromFile] = piece;          // |
+                        grid[toRank][toFile] = target;             // |
+
+                        if (!stillInCheck) return true; 
+                        // true only if there's at least one move that doesn't result in a check
+                    }
+                }
+            }
+        }
+
+        return false;
+    }
+
+    public boolean isCheckmate(Color color) {
+        if (!hasAnyLegalMoves(color) && isInCheck(color)) return true;
+        return false;
+    }
+
+    public boolean isStalemate(Color color) {
+        if (!hasAnyLegalMoves(color) && !isInCheck(color)) return true;
         return false;
     }
 
