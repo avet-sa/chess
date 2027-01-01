@@ -1,6 +1,6 @@
 import java.util.Map;
 
-public class AsciiBoardRenderer implements BoardRenderer {
+public class ColoredBoardRenderer implements BoardRenderer {
 
     private static final String RESET       = "\u001B[0m";
     private static final String WHITE_PIECE = "\u001B[1;97m";

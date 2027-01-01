@@ -4,7 +4,8 @@ public class Game {
 
     public void run() {
         Board board = new Board(8, 8);
-        AsciiBoardRenderer renderer = new AsciiBoardRenderer();
+        boolean renderColor = true;
+        BoardRenderer renderer = renderColor ? new ColoredBoardRenderer() : new GridBoardRenderer();
         Scanner scanner = new Scanner(System.in);
         boolean running = true;
         board.setInitialPosition();
