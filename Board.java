@@ -54,15 +54,18 @@ public class Board {
             return false;
         }
         if (piece instanceof King && fromRank == toRank && Math.abs(toFile - fromFile) == 2) {
-            if (castle(fromRank, fromFile, toFile, piece.getColor())) {
+            if (canCastle(fromRank, fromFile, toFile, piece.getColor())) {
+                castle(fromRank, fromFile, toFile, piece.getColor());
                 history.add(new Move(fromRank, fromFile, toRank, toFile, piece, target));
                 return true;
             }
             System.out.println("Illegal castle");
             return false;
         }
-        if (enPassant(fromRank, fromFile, toRank, toFile, piece)) {
-            history.add(new Move(fromRank, fromFile, toRank, toFile, piece, target));
+        if (canEnPassant(fromRank, fromFile, toRank, toFile, piece)) {
+            Piece captured = grid[fromRank][toFile];
+            enPassant(fromRank, fromFile, toRank, toFile, piece);
+            history.add(new Move(fromRank, fromFile, toRank, toFile, piece, captured));
             return true;
         }
         if (!piece.isValidMove(fromRank, fromFile, toRank, toFile, this)) {
@@ -79,7 +82,8 @@ public class Board {
             System.out.println("Watch your king");
             return false;
         }
-        
+
+        piece.markMoved();
         history.add(new Move(fromRank, fromFile, toRank, toFile, piece, target));
         return true;
     }
@@ -109,25 +113,9 @@ public class Board {
     public boolean hasAnyLegalMoves(Color color) {
         for (int fromRank = 0; fromRank < grid.length; fromRank++) {
             for (int fromFile = 0; fromFile < grid[0].length; fromFile++) {
-                Piece piece = grid[fromRank][fromFile];
-                if (piece == null || piece.getColor() != color) continue; // skip enemy pieces
-                
-                for (int toRank = 0; toRank < grid.length; toRank++) {
-                    for (int toFile = 0; toFile < grid[0].length; toFile++) {
-                        if (fromRank == toRank && fromFile == toFile) continue; // skip pairs (e2 e2)
-                        Piece target = grid[toRank][toFile];
-                        if (target != null && target.getColor() == color) continue; // skip ally pieces
-                        if (!piece.isValidMove(fromRank, fromFile, toRank, toFile, this)) continue; // skip invalid moves
-
-                        grid[fromRank][fromFile] = null;           // | move a piece to a square, check if
-                        grid[toRank][toFile] = piece;              // | its check and put it back
-                        boolean stillInCheck = isInCheck(color);   // |
-                        grid[fromRank][fromFile] = piece;          // |
-                        grid[toRank][toFile] = target;             // |
-
-                        if (!stillInCheck) return true; 
-                        // true only if there's at least one move that doesn't result in a check
-                    }
+                Piece p = grid[fromRank][fromFile];
+                if (p != null && p.getColor() == color && !getLegalMoves(fromRank, fromFile).isEmpty()) {
+                    return true;
                 }
             }
         }
@@ -148,8 +136,6 @@ public class Board {
     public Piece getPieceAt(int rank, int file) {
         return grid[rank][file];
     }
-
-    
 
     public void placePiece(int rank, int file, Piece piece) {
         grid[rank][file] = piece;
@@ -174,7 +160,7 @@ public class Board {
     public boolean promotePawn(int rank, int file, char intoPiece) {
         Piece piece = grid[rank][file];
         if (!(piece instanceof Pawn)) return false;
-        
+
         Color color = piece.getColor();
         Piece promoted = switch (Character.toUpperCase(intoPiece)) {
             case 'Q' -> new Queen(color);
@@ -183,10 +169,65 @@ public class Board {
             case 'N' -> new Knight(color);
             default  -> null;
         };
-        
+
         if (promoted == null) return false;
         grid[rank][file] = promoted;
         return true;
+    }
+
+    public List<int[]> getLegalMoves(int fromRank, int fromFile) {
+        List<int[]> legalMoves = new ArrayList<int[]>();
+        Piece piece = grid[fromRank][fromFile];
+        if (piece == null) {
+            return legalMoves;
+        }
+        Color color = piece.getColor();
+
+        for (int toRank = 0; toRank < grid.length; toRank++) {
+            for (int toFile = 0; toFile < grid[0].length; toFile++) {
+                if (fromRank == toRank && fromFile == toFile) {
+                    continue;
+                }
+
+                Piece target = grid[toRank][toFile];
+                if (target != null && target.getColor() == color) {
+                    continue;
+                }
+
+                boolean enPassant = canEnPassant(fromRank, fromFile, toRank, toFile, piece);
+                if (!enPassant && !piece.isValidMove(fromRank, fromFile, toRank, toFile, this)) {
+                    continue;
+                }
+
+                grid[fromRank][fromFile] = null;
+                grid[toRank][toFile] = piece;
+                Piece capturedEP = null;
+                if (enPassant) {
+                    capturedEP = grid[fromRank][toFile];
+                    grid[fromRank][toFile] = null;
+                }
+
+                boolean stillInCheck = isInCheck(color);
+                grid[fromRank][fromFile] = piece;
+                grid[toRank][toFile] = target;
+                if (enPassant) {
+                    grid[fromRank][toFile] = capturedEP;
+                }
+
+                if (!stillInCheck) legalMoves.add(new int[] {toRank, toFile});
+            }
+        }
+        
+        if (piece instanceof King && !piece.hasMoved() && !isInCheck(color)) {
+            if (canCastle(fromRank, fromFile, fromFile + 2, color)) {
+                legalMoves.add(new int[] { fromRank, fromFile + 2 });
+            }
+            if (canCastle(fromRank, fromFile, fromFile - 2, color)) {
+                legalMoves.add(new int[] { fromRank, fromFile - 2 });
+            }
+        }
+
+        return legalMoves;
     }
 
     private void setupBackRank(int row, Color color) {
@@ -205,59 +246,86 @@ public class Board {
         }
     }
 
-    private boolean castle(int rank, int fromFile, int toFile, Color color) {
+    private boolean canCastle(int rank, int fromFile, int toFile, Color color) {
         Piece king = grid[rank][fromFile];
         if (king.hasMoved() || isInCheck(color)) return false;
 
         boolean kingside = toFile > fromFile;
         int rookFromFile = kingside ? 7 : 0;
-        int rookToFile   = kingside ? 5 : 3;
         int step         = kingside ? 1 : -1;
 
         Piece rook = grid[rank][rookFromFile];
         if (!(rook instanceof Rook) || rook.getColor() != color || rook.hasMoved()) return false;
 
-        for (int file = fromFile + step; file != rookToFile; file += step) {
+        for (int file = fromFile + step; file != rookFromFile; file += step) {
             if (grid[rank][file] != null) return false;
         }
 
         Color enemy = (color == Color.WHITE) ? Color.BLACK : Color.WHITE;
         if (isSquareAttacked(rank, fromFile + step, enemy) || isSquareAttacked(rank, toFile, enemy)) return false;
 
+        return true;
+    }
+
+    private void castle(int rank, int fromFile, int toFile, Color color) {
+        if (!canCastle(rank, fromFile, toFile, color)) return;
+
+        Piece king = grid[rank][fromFile];
+
+        boolean kingside = toFile > fromFile;
+        int rookFromFile = kingside ? 7 : 0;
+        int rookToFile   = kingside ? 5 : 3;
+
+        Piece rook = grid[rank][rookFromFile];
+
         grid[rank][fromFile] = null;
         grid[rank][toFile] = king;
         grid[rank][rookFromFile] = null;
         grid[rank][rookToFile] = rook;
-        
+
         king.markMoved();
         rook.markMoved();
-        return true;
     }
 
-    private boolean enPassant(int fromRank, int fromFile, int toRank, int toFile, Piece piece) {
+    private boolean canEnPassant(int fromRank, int fromFile, int toRank, int toFile, Piece piece) {
         if (!(piece instanceof Pawn)) return false;
-        int dir = (piece.getColor() == Color.WHITE) ? -1 : 1;
+        Color color = piece.getColor();
+        int dir = (color == Color.WHITE) ? -1 : 1;
         if (toRank - fromRank != dir || Math.abs(toFile - fromFile) != 1) return false;
         if (grid[toRank][toFile] != null) return false;
 
         Move last = getLastMove();
         if (last == null || !(last.movedPiece instanceof Pawn)) return false;
-        
+
         if (Math.abs(last.toRank - last.fromRank) == 2 && last.toRank == fromRank && last.toFile == toFile) {
             Piece target = grid[fromRank][toFile];
             grid[toRank][toFile] = piece;
             grid[fromRank][toFile] = null;
             grid[fromRank][fromFile] = null;
-            
-            if (isInCheck(piece.getColor())) {
+
+            if (isInCheck(color)) {
                 grid[fromRank][fromFile] = piece;
                 grid[fromRank][toFile] = target;
+                grid[toRank][toFile] = null;
                 return false;
             }
-            
+
+            grid[fromRank][fromFile] = piece;
+            grid[fromRank][toFile] = target;
+            grid[toRank][toFile] = null;
+
             return true;
         }
-        
+
         return false;
+    }
+
+    private void enPassant(int fromRank, int fromFile, int toRank, int toFile, Piece piece) {
+        if (canEnPassant(fromRank, fromFile, toRank, toFile, piece)) {
+            grid[toRank][toFile] = piece;
+            grid[fromRank][toFile] = null;
+            grid[fromRank][fromFile] = null;
+            piece.markMoved();
+        }
     }
 }
