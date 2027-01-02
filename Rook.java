@@ -6,7 +6,7 @@ public class Rook extends Piece {
 
     @Override
     public boolean isValidMove(int fromRank, int fromFile, int toRank, int toFile, Board board) {
-        if (fromRank != toRank || fromFile != toFile) return false;
+        if (fromRank != toRank && fromFile != toFile) return false;
 
         int dRank = Integer.compare(toRank, fromRank);
         int dFile = Integer.compare(toFile, fromFile);

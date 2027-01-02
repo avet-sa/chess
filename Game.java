@@ -10,7 +10,6 @@ public class Game {
         Scanner scanner = new Scanner(System.in);
         boolean running = true;
         board.setInitialPosition();
-        board.placePiece(3, 7, new Queen(Color.WHITE));
         Color currentTurn = Color.WHITE;
         String message = "";
 
